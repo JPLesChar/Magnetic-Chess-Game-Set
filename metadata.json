@@ -1,0 +1,8 @@
+{
+  "name": "Magnetic Chess Set",
+  "description": "An interactive physical-feel magnetic chessboard with Manual Sandbox and Regular Play modes, tactile snap physics, and custom board controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
