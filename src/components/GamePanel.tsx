@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { PieceType, PieceColor, MoveRecord } from '../types';
 import { PieceSvg } from './PieceSvg';
-import { Trophy, AlertCircle, Copy, Check, RotateCcw, ChevronDown, ChevronUp, History } from 'lucide-react';
+import { Trophy, AlertCircle, Copy, Check, RotateCcw, ChevronDown, ChevronUp, History, Undo2 } from 'lucide-react';
 
 interface GamePanelProps {
   turn: PieceColor;
@@ -14,6 +14,8 @@ interface GamePanelProps {
   capturedBlack: PieceType[]; // black pieces captured by white
   fen: string;
   onReset: () => void;
+  onTakeMoveBack?: () => void;
+  canTakeMoveBack?: boolean;
 }
 
 const PIECE_VALUES: Record<PieceType, number> = {
@@ -36,6 +38,8 @@ export const GamePanel: React.FC<GamePanelProps> = ({
   capturedBlack,
   fen,
   onReset,
+  onTakeMoveBack,
+  canTakeMoveBack = false,
 }) => {
   const historyEndRef = useRef<HTMLDivElement>(null);
   const [copiedFen, setCopiedFen] = useState(false);
@@ -153,7 +157,7 @@ export const GamePanel: React.FC<GamePanelProps> = ({
         </div>
       </div>
 
-      {/* Desktop History Log or Expandable Mobile History */}
+      {/* Desktop History Log */}
       <div className="hidden lg:flex flex-col space-y-1 flex-1 min-h-[90px] max-h-[160px]">
         <div className="flex items-center justify-between text-xs text-zinc-400 font-medium px-1">
           <span className="font-semibold uppercase tracking-wider text-[10px]">Move History</span>
@@ -215,17 +219,36 @@ export const GamePanel: React.FC<GamePanelProps> = ({
         )}
       </div>
 
-      {/* Bottom Bar: FEN Export & Reset */}
-      <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
-        <button
-          type="button"
-          onClick={handleCopyFen}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] sm:text-xs font-medium text-zinc-300 transition border border-white/10 active:scale-95"
-          title="Copy current position in FEN notation"
-        >
-          {copiedFen ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-          <span>{copiedFen ? 'Copied!' : 'Copy FEN'}</span>
-        </button>
+      {/* Bottom Bar: FEN Export, Take Move Back & Reset */}
+      <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/10 text-[11px] flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleCopyFen}
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] sm:text-xs font-medium text-zinc-300 transition border border-white/10 active:scale-95"
+            title="Copy current position in FEN notation"
+          >
+            {copiedFen ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            <span>{copiedFen ? 'Copied!' : 'Copy FEN'}</span>
+          </button>
+
+          {onTakeMoveBack && (
+            <button
+              type="button"
+              onClick={onTakeMoveBack}
+              disabled={!canTakeMoveBack}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium transition border active:scale-95 ${
+                canTakeMoveBack
+                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-200 hover:bg-amber-500/30'
+                  : 'opacity-40 border-white/5 text-zinc-500 cursor-not-allowed'
+              }`}
+              title="Take back the last move"
+            >
+              <Undo2 className="w-3 h-3 text-amber-300" />
+              <span>Take Back</span>
+            </button>
+          )}
+        </div>
 
         <button
           type="button"

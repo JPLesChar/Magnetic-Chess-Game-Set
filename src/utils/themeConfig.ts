@@ -14,6 +14,8 @@ export interface ThemeConfig {
   lightSquareSelected: string;
   darkSquareSelected: string;
   coordColor: string;
+  coordLight: string;
+  coordDark: string;
   accentRim: string;
   magneticDot: string;
 }
@@ -25,7 +27,7 @@ export const THEMES: Record<BoardTheme, ThemeConfig> = {
     subtitle: 'Classic Handcrafted Timber',
     frameBg: 'from-[#2c1d14] via-[#3d271b] to-[#25170f]',
     frameBorder: '#523424',
-    frameShadow: 'shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(255,255,255,0.15)]',
+    frameShadow: 'shadow-[0_15px_40px_rgba(0,0,0,0.6)]',
     lightSquare: 'bg-[#edd8ba]',
     darkSquare: 'bg-[#7a4c2d]',
     lightSquareHover: 'hover:bg-[#f6e6cd]',
@@ -33,6 +35,8 @@ export const THEMES: Record<BoardTheme, ThemeConfig> = {
     lightSquareSelected: '!bg-[#eed49f] ring-3 ring-[#b8860b] ring-inset',
     darkSquareSelected: '!bg-[#9e633d] ring-3 ring-[#ffd700] ring-inset',
     coordColor: 'text-[#d6a86c]',
+    coordLight: 'text-[#7a4c2d]/80',
+    coordDark: 'text-[#edd8ba]/80',
     accentRim: 'border-[#4a2e1d]',
     magneticDot: 'bg-[#935a2b]',
   },
@@ -42,7 +46,7 @@ export const THEMES: Record<BoardTheme, ThemeConfig> = {
     subtitle: 'Honed Minimalist Dark Stone',
     frameBg: 'from-[#1a1e24] via-[#14171c] to-[#0f1115]',
     frameBorder: '#2d333f',
-    frameShadow: 'shadow-[0_20px_50px_rgba(0,0,0,0.85),inset_0_1px_2px_rgba(255,255,255,0.08)]',
+    frameShadow: 'shadow-[0_15px_40px_rgba(0,0,0,0.7)]',
     lightSquare: 'bg-[#cbd5e1]',
     darkSquare: 'bg-[#334155]',
     lightSquareHover: 'hover:bg-[#e2e8f0]',
@@ -50,6 +54,8 @@ export const THEMES: Record<BoardTheme, ThemeConfig> = {
     lightSquareSelected: '!bg-[#94a3b8] ring-3 ring-[#38bdf8] ring-inset',
     darkSquareSelected: '!bg-[#475569] ring-3 ring-[#38bdf8] ring-inset',
     coordColor: 'text-[#94a3b8]',
+    coordLight: 'text-[#334155]/85',
+    coordDark: 'text-[#cbd5e1]/85',
     accentRim: 'border-[#262c37]',
     magneticDot: 'bg-[#64748b]',
   },
@@ -59,7 +65,7 @@ export const THEMES: Record<BoardTheme, ThemeConfig> = {
     subtitle: 'Warm Artisan Matte Polish',
     frameBg: 'from-[#3b171a] via-[#4d1f23] to-[#290f12]',
     frameBorder: '#692a30',
-    frameShadow: 'shadow-[0_20px_50px_rgba(0,0,0,0.75),inset_0_1px_2px_rgba(255,255,255,0.12)]',
+    frameShadow: 'shadow-[0_15px_40px_rgba(0,0,0,0.65)]',
     lightSquare: 'bg-[#f5e6d3]',
     darkSquare: 'bg-[#823238]',
     lightSquareHover: 'hover:bg-[#fcf2e3]',
@@ -67,6 +73,8 @@ export const THEMES: Record<BoardTheme, ThemeConfig> = {
     lightSquareSelected: '!bg-[#f1d0b5] ring-3 ring-[#f59e0b] ring-inset',
     darkSquareSelected: '!bg-[#a84149] ring-3 ring-[#f59e0b] ring-inset',
     coordColor: 'text-[#e0a899]',
+    coordLight: 'text-[#823238]/85',
+    coordDark: 'text-[#f5e6d3]/85',
     accentRim: 'border-[#5a2227]',
     magneticDot: 'bg-[#964047]',
   },

@@ -224,6 +224,25 @@ export default function App() {
     setIsFlipped((prev) => !prev);
   }, []);
 
+  // 5. Take Move Back in Regular Play mode
+  const handleTakeMoveBack = useCallback(() => {
+    if (gameMode !== 'regular') return;
+    const undone = chessInstance.undo();
+    if (undone) {
+      sound.playSnap();
+      if (undone.captured) {
+        if (undone.color === 'w') {
+          setCapturedBlack((prev) => prev.slice(0, -1));
+        } else {
+          setCapturedWhite((prev) => prev.slice(0, -1));
+        }
+      }
+      setMoveHistory((prev) => prev.slice(0, -1));
+      syncFromChessInstance();
+      setSelectedSquare(null);
+    }
+  }, [gameMode, chessInstance, syncFromChessInstance]);
+
   // Keyboard shortcut: In Manual Sandbox mode, pressing 'W' triggers the Wipe Out physics fling
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -435,6 +454,8 @@ export default function App() {
           onClearBoard={handleClearBoard}
           onResetBoard={handleResetBoard}
           onRevertBoard={handleRevertBoard}
+          onTakeMoveBack={handleTakeMoveBack}
+          canTakeMoveBack={moveHistory.length > 0}
           isFlipped={isFlipped}
           theme={theme}
           onThemeChange={setTheme}
@@ -470,7 +491,7 @@ export default function App() {
             />
 
             {/* Quick status bar below board */}
-            <div className="mt-1 sm:mt-2 flex items-center justify-between w-full max-w-[min(calc(100vw-2.5rem),calc(52vh-40px),330px)] sm:max-w-[440px] md:max-w-[500px] lg:max-w-[560px] px-2 py-0.5 sm:px-3 sm:py-1 rounded-lg bg-black/30 border border-white/5 text-[10px] sm:text-xs text-zinc-400">
+            <div className="mt-1 sm:mt-2 flex items-center justify-between w-full max-w-[min(calc(100vw-1rem),calc(64vh-30px),480px)] px-2 py-0.5 sm:px-3 sm:py-1 rounded-lg bg-black/30 border border-white/5 text-[10px] sm:text-xs text-zinc-400">
               <span className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 <span className="truncate">
@@ -507,6 +528,8 @@ export default function App() {
                 capturedBlack={capturedBlack}
                 fen={chessInstance.fen()}
                 onReset={handleResetBoard}
+                onTakeMoveBack={handleTakeMoveBack}
+                canTakeMoveBack={moveHistory.length > 0}
               />
             )}
           </div>

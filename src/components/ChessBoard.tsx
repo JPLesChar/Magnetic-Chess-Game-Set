@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { BoardState, BoardPiece, GameMode, BoardTheme, PieceType, PieceColor, WipeoutAnimationState } from '../types';
+import { BoardState, GameMode, BoardTheme, PieceType, PieceColor, WipeoutAnimationState } from '../types';
 import { ChessPiece } from './ChessPiece';
 import { THEMES } from '../utils/themeConfig';
 import { sound } from '../utils/sound';
@@ -50,8 +50,6 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const displayRanks = isFlipped ? [...RANKS].reverse() : RANKS;
 
   // Determine top player's color
-  // When not flipped: White is bottom (ranks 1-2), Black is top (ranks 7-8). Top color is 'b'.
-  // When flipped: Black is bottom, White is top. Top color is 'w'.
   const topPlayerColor: PieceColor = isFlipped ? 'w' : 'b';
 
   // Drag handlers
@@ -70,7 +68,6 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     e.dataTransfer.setData('application/json', JSON.stringify(dragData));
     e.dataTransfer.effectAllowed = 'move';
 
-    // Transparent drag ghost image or custom styling
     if (e.dataTransfer.setDragImage && e.currentTarget) {
       e.dataTransfer.setDragImage(e.currentTarget, 32, 32);
     }
@@ -81,7 +78,6 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     if (gameMode === 'sandbox' && draggedFromSquare) {
       const dropEffect = e.dataTransfer.dropEffect;
       if (dropEffect === 'none' || dropEffect === 'move') {
-        // check if outside the board bounding box
         if (boardRef.current) {
           const rect = boardRef.current.getBoundingClientRect();
           if (
@@ -135,7 +131,6 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
           }
         }
       } else if (data.source === 'palette' && gameMode === 'sandbox') {
-        // Dropped from palette
         onPlacePiece(toSquare, data.type, data.color);
       }
     } catch {
@@ -146,183 +141,131 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   };
 
   return (
-    <div className="relative select-none touch-pan-y w-full max-w-fit mx-auto">
-      {/* Outer Artisanal Frame / Chamfered Border */}
+    <div className="relative select-none touch-pan-y w-full max-w-[min(calc(100vw-1rem),calc(64vh-30px),480px)] aspect-square mx-auto">
+      {/* Borderless 8x8 Chessboard Matrix maximizing width on smartphones */}
       <div
         ref={boardRef}
-        className={`relative p-2 sm:p-5 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-br ${themeConfig.frameBg} ${themeConfig.frameShadow} border-2 sm:border-4 transition-all duration-300 max-w-full`}
-        style={{ borderColor: themeConfig.frameBorder }}
+        className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-3 border-black/40 relative bg-black/20 touch-manipulation"
       >
-        {/* Brass/Metallic corner accent studs */}
-        <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-700 shadow-md border border-amber-900/50 flex items-center justify-center">
-          <div className="w-1 h-0.5 bg-black/40 rotate-45" />
-        </div>
-        <div className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-700 shadow-md border border-amber-900/50 flex items-center justify-center">
-          <div className="w-1 h-0.5 bg-black/40 -rotate-45" />
-        </div>
-        <div className="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-700 shadow-md border border-amber-900/50 flex items-center justify-center">
-          <div className="w-1 h-0.5 bg-black/40 -rotate-45" />
-        </div>
-        <div className="absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-700 shadow-md border border-amber-900/50 flex items-center justify-center">
-          <div className="w-1 h-0.5 bg-black/40 rotate-45" />
-        </div>
+        {displayRanks.map((rank, rIdx) =>
+          displayFiles.map((file, fIdx) => {
+            const square = `${file}${rank}`;
+            const piece = board[square];
+            const isLight = (fIdx + rIdx) % 2 === 0;
 
-        {/* Top File Coordinates (Laser Engraved) */}
-        <div className="grid grid-cols-8 pb-1 px-0.5 text-center">
-          {displayFiles.map((file) => (
-            <span
-              key={`top-${file}`}
-              className={`text-[9px] sm:text-xs font-mono font-bold tracking-widest uppercase opacity-75 ${themeConfig.coordColor}`}
-            >
-              {file}
-            </span>
-          ))}
-        </div>
+            const isSelected = selectedSquare === square;
+            const isValidMove = validMoves.includes(square);
+            const isCheck = checkSquare === square;
+            const isDragOver = dragOverSquare === square;
+            const isBeingDragged = draggedFromSquare === square;
 
-        {/* Center Grid with Side Rank Coordinates */}
-        <div className="flex items-center">
-          {/* Left Rank Coordinates */}
-          <div className="flex flex-col justify-around pr-1 sm:pr-2 text-center h-[min(calc(100vw-3.2rem),calc(52vh-40px),330px)] sm:h-[440px] md:h-[500px] lg:h-[560px]">
-            {displayRanks.map((rank) => (
-              <span
-                key={`left-${rank}`}
-                className={`text-[9px] sm:text-xs font-mono font-bold opacity-75 ${themeConfig.coordColor}`}
+            // Internal perimeter coordinate indicators
+            const isLeftColumn = fIdx === 0; // Rank labels (1-8) along left edge
+            const isBottomRow = rIdx === 7; // File labels (a-h) along bottom edge
+
+            // Check wipeout anim piece
+            const wipeAnim = wipeoutState?.isWiping
+              ? wipeoutState.wipePieces.find((wp) => wp.fromSquare === square)
+              : null;
+
+            // Determine if this piece should be mirrored (upside down)
+            const isTopPiece = Boolean(piece && piece.color === topPlayerColor);
+            const shouldMirror = Boolean(mirrorTopPieces && isTopPiece);
+
+            // Square styling
+            let squareStyle = isLight
+              ? `${themeConfig.lightSquare} ${themeConfig.lightSquareHover}`
+              : `${themeConfig.darkSquare} ${themeConfig.darkSquareHover}`;
+
+            if (isSelected) {
+              squareStyle = isLight ? themeConfig.lightSquareSelected : themeConfig.darkSquareSelected;
+            }
+
+            const coordColorClass = isLight ? themeConfig.coordLight : themeConfig.coordDark;
+
+            return (
+              <div
+                key={square}
+                data-square={square}
+                onClick={() => {
+                  if (selectedSpawnPiece && gameMode === 'sandbox') {
+                    onPlacePiece(square, selectedSpawnPiece.type, selectedSpawnPiece.color);
+                  } else {
+                    onSquareClick(square);
+                  }
+                }}
+                onDragOver={(e) => handleDragOver(e, square)}
+                onDragLeave={(e) => handleDragLeave(e, square)}
+                onDrop={(e) => handleDrop(e, square)}
+                className={`relative flex items-center justify-center transition-colors cursor-pointer select-none group ${squareStyle} ${
+                  isCheck ? 'ring-4 ring-red-500 ring-inset bg-red-900/40 animate-pulse' : ''
+                } ${
+                  isDragOver ? 'ring-4 ring-amber-400 ring-inset brightness-125' : ''
+                }`}
               >
-                {rank}
-              </span>
-            ))}
-          </div>
-
-          {/* The 8x8 Chessboard Matrix */}
-          <div
-            className="grid grid-cols-8 grid-rows-8 w-[min(calc(100vw-3.2rem),calc(52vh-40px),330px)] h-[min(calc(100vw-3.2rem),calc(52vh-40px),330px)] sm:w-[440px] sm:h-[440px] md:w-[500px] md:h-[500px] lg:w-[560px] lg:h-[560px] rounded-xl overflow-hidden shadow-2xl border-2 border-black/40 relative bg-black/20 touch-manipulation"
-          >
-            {displayRanks.map((rank, rIdx) =>
-              displayFiles.map((file, fIdx) => {
-                const square = `${file}${rank}`;
-                const piece = board[square];
-                const isLight = (fIdx + rIdx) % 2 === 0;
-
-                const isSelected = selectedSquare === square;
-                const isValidMove = validMoves.includes(square);
-                const isCheck = checkSquare === square;
-                const isDragOver = dragOverSquare === square;
-                const isBeingDragged = draggedFromSquare === square;
-
-                // Check wipeout anim piece
-                const wipeAnim = wipeoutState?.isWiping
-                  ? wipeoutState.wipePieces.find((wp) => wp.fromSquare === square)
-                  : null;
-
-                // Determine if this piece should be mirrored (upside down)
-                // When mirrorTopPieces is active, mirror top player's pieces!
-                const isTopPiece = Boolean(piece && piece.color === topPlayerColor);
-                const shouldMirror = Boolean(mirrorTopPieces && isTopPiece);
-
-                // Color styling
-                let squareStyle = isLight
-                  ? `${themeConfig.lightSquare} ${themeConfig.lightSquareHover}`
-                  : `${themeConfig.darkSquare} ${themeConfig.darkSquareHover}`;
-
-                if (isSelected) {
-                  squareStyle = isLight ? themeConfig.lightSquareSelected : themeConfig.darkSquareSelected;
-                }
-
-                return (
-                  <div
-                    key={square}
-                    data-square={square}
-                    onClick={() => {
-                      if (selectedSpawnPiece && gameMode === 'sandbox') {
-                        onPlacePiece(square, selectedSpawnPiece.type, selectedSpawnPiece.color);
-                      } else {
-                        onSquareClick(square);
-                      }
-                    }}
-                    onDragOver={(e) => handleDragOver(e, square)}
-                    onDragLeave={(e) => handleDragLeave(e, square)}
-                    onDrop={(e) => handleDrop(e, square)}
-                    className={`relative flex items-center justify-center transition-colors cursor-pointer select-none group ${squareStyle} ${
-                      isCheck ? 'ring-4 ring-red-500 ring-inset bg-red-900/40 animate-pulse' : ''
-                    } ${
-                      isDragOver
-                        ? 'ring-4 ring-amber-400 ring-inset brightness-125'
-                        : ''
-                    }`}
+                {/* Internal Perimeter Coordinate: Rank number in top-left corner */}
+                {isLeftColumn && (
+                  <span
+                    className={`absolute top-0.5 left-1 text-[9px] sm:text-xs font-mono font-bold leading-none select-none pointer-events-none z-15 ${coordColorClass}`}
                   >
-                    {/* Magnetic Core Inlay: Subtle recessed center dot inside each square */}
-                    <div
-                      className={`absolute w-1.5 h-1.5 rounded-full opacity-25 group-hover:opacity-40 transition pointer-events-none ${
-                        isLight ? 'bg-amber-950' : 'bg-amber-100'
-                      }`}
-                    />
+                    {rank}
+                  </span>
+                )}
 
-                    {/* Magnetic Valid Move Destination Target Indicator */}
-                    {isValidMove && (
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-                        {piece ? (
-                          // Capture ring target
-                          <div className="w-[82%] h-[82%] rounded-full border-[3px] border-amber-400/85 animate-pulse shadow-[0_0_12px_rgba(251,191,36,0.6)]" />
-                        ) : (
-                          // Move pip target with magnetic aura
-                          <div className="w-4 h-4 rounded-full bg-amber-400/90 shadow-[0_0_10px_rgba(251,191,36,0.7)] animate-pulse" />
-                        )}
-                      </div>
-                    )}
+                {/* Internal Perimeter Coordinate: File letter in bottom-right corner */}
+                {isBottomRow && (
+                  <span
+                    className={`absolute bottom-0.5 right-1 text-[9px] sm:text-xs font-mono font-bold leading-none select-none pointer-events-none z-15 uppercase ${coordColorClass}`}
+                  >
+                    {file}
+                  </span>
+                )}
 
-                    {/* The Chess Piece */}
-                    {piece && (
-                      <div
-                        draggable
-                        onDragStart={(e) => handleDragStart(e, square)}
-                        onDragEnd={handleDragEnd}
-                        className={`w-full h-full flex items-center justify-center relative z-10 ${
-                          isBeingDragged ? 'opacity-30 scale-90' : 'opacity-100'
-                        }`}
-                      >
-                        <ChessPiece
-                          piece={piece}
-                          isMirrored={shouldMirror}
-                          isDragging={isBeingDragged}
-                          wipeoutAnim={wipeAnim}
-                        />
-                      </div>
+                {/* Magnetic Core Inlay: Subtle recessed center dot */}
+                <div
+                  className={`absolute w-1.5 h-1.5 rounded-full opacity-20 group-hover:opacity-35 transition pointer-events-none ${
+                    isLight ? 'bg-amber-950' : 'bg-amber-100'
+                  }`}
+                />
+
+                {/* Magnetic Valid Move Destination Target Indicator */}
+                {isValidMove && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                    {piece ? (
+                      <div className="w-[82%] h-[82%] rounded-full border-[3px] border-amber-400/85 animate-pulse shadow-[0_0_12px_rgba(251,191,36,0.6)]" />
+                    ) : (
+                      <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-amber-400/90 shadow-[0_0_10px_rgba(251,191,36,0.7)] animate-pulse" />
                     )}
                   </div>
-                );
-              })
-            )}
+                )}
 
-            {/* Electromagnetic Wipeout Wave sweep visual */}
-            {wipeoutState?.isWiping && (
-              <div className="absolute inset-0 pointer-events-none z-40 bg-gradient-to-r from-transparent via-amber-300/40 to-transparent animate-[wipeSweep_0.65s_ease-out_forwards] backdrop-blur-[1px]" />
-            )}
-          </div>
+                {/* The Chess Piece */}
+                {piece && (
+                  <div
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, square)}
+                    onDragEnd={handleDragEnd}
+                    className={`w-full h-full flex items-center justify-center relative z-10 ${
+                      isBeingDragged ? 'opacity-30 scale-90' : 'opacity-100'
+                    }`}
+                  >
+                    <ChessPiece
+                      piece={piece}
+                      isMirrored={shouldMirror}
+                      isDragging={isBeingDragged}
+                      wipeoutAnim={wipeAnim}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
 
-          {/* Right Rank Coordinates */}
-          <div className="flex flex-col justify-around pl-1 sm:pl-2 text-center h-[min(calc(100vw-3.2rem),calc(52vh-40px),330px)] sm:h-[440px] md:h-[500px] lg:h-[560px]">
-            {displayRanks.map((rank) => (
-              <span
-                key={`right-${rank}`}
-                className={`text-[9px] sm:text-xs font-mono font-bold opacity-75 ${themeConfig.coordColor}`}
-              >
-                {rank}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom File Coordinates */}
-        <div className="grid grid-cols-8 pt-1 px-0.5 text-center">
-          {displayFiles.map((file) => (
-            <span
-              key={`bottom-${file}`}
-              className={`text-[9px] sm:text-xs font-mono font-bold tracking-widest uppercase opacity-75 ${themeConfig.coordColor}`}
-            >
-              {file}
-            </span>
-          ))}
-        </div>
+        {/* Electromagnetic Wipeout Wave sweep visual */}
+        {wipeoutState?.isWiping && (
+          <div className="absolute inset-0 pointer-events-none z-40 bg-gradient-to-r from-transparent via-amber-300/40 to-transparent animate-[wipeSweep_0.65s_ease-out_forwards] backdrop-blur-[1px]" />
+        )}
       </div>
     </div>
   );

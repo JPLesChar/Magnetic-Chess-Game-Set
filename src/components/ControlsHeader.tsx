@@ -11,6 +11,7 @@ import {
   Eye,
   SlidersHorizontal,
   ArrowUpDown,
+  Undo2,
 } from 'lucide-react';
 
 interface ControlsHeaderProps {
@@ -21,6 +22,8 @@ interface ControlsHeaderProps {
   onClearBoard: () => void;
   onResetBoard: () => void;
   onRevertBoard: () => void; // Turns the chess set upside down display
+  onTakeMoveBack?: () => void; // Takes last move back in Play mode
+  canTakeMoveBack?: boolean;
   isFlipped: boolean;
   theme: BoardTheme;
   onThemeChange: (theme: BoardTheme) => void;
@@ -36,6 +39,8 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
   onClearBoard,
   onResetBoard,
   onRevertBoard,
+  onTakeMoveBack,
+  canTakeMoveBack = false,
   isFlipped,
   theme,
   onThemeChange,
@@ -128,8 +133,8 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
         </div>
 
         {/* Second Tier: Quick Action Control Buttons */}
-        <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/5">
-          <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/5 flex-wrap">
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
             {/* Mirror Pieces Display toggle */}
             <button
               type="button"
@@ -164,6 +169,24 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
               <ArrowUpDown className="w-3 h-3 text-sky-300" />
               <span>Revert Board</span>
             </button>
+
+            {/* In Play mode: Take Move Back function */}
+            {gameMode === 'regular' && onTakeMoveBack && (
+              <button
+                type="button"
+                onClick={onTakeMoveBack}
+                disabled={!canTakeMoveBack}
+                className={`px-2 sm:px-3 py-1 rounded-lg border text-[10px] sm:text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 ${
+                  canTakeMoveBack
+                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-200 hover:bg-amber-500/30'
+                    : 'opacity-40 border-white/5 text-zinc-500 cursor-not-allowed'
+                }`}
+                title="Take back the last move"
+              >
+                <Undo2 className="w-3 h-3 text-amber-300" />
+                <span>Take Back</span>
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5">
