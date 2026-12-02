@@ -18,6 +18,7 @@ import { ControlsHeader } from './components/ControlsHeader';
 import { PiecePalette } from './components/PiecePalette';
 import { GamePanel } from './components/GamePanel';
 import { PromotionModal } from './components/PromotionModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 export default function App() {
   // Global states
@@ -546,6 +547,8 @@ export default function App() {
           onCancel={() => setPendingPromotion(null)}
         />
       )}
+      {/* Offline Connectivity Banner */}
+      <OfflineIndicator />
     </div>
   );
 }

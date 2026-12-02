@@ -13,6 +13,7 @@ import {
   ArrowUpDown,
   Undo2,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ControlsHeaderProps {
   gameMode: GameMode;
@@ -115,6 +116,9 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
                 ))}
               </select>
             </div>
+
+            {/* In-App PWA Install Prompt */}
+            <PWAInstallButton />
 
             {/* Sound Toggle */}
             <button

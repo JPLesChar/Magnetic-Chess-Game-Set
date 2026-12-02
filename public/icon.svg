@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c1d14" />
+      <stop offset="50%" stop-color="#181c24" />
+      <stop offset="100%" stop-color="#0e1117" />
+    </linearGradient>
+    <linearGradient id="kingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffdf8" />
+      <stop offset="50%" stop-color="#f7ecd7" />
+      <stop offset="100%" stop-color="#dcc195" />
+    </linearGradient>
+    <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#967b25" />
+      <stop offset="50%" stop-color="#f3d76e" />
+      <stop offset="100%" stop-color="#8a7322" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded icon container -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)" />
+
+  <!-- Subtle 2x2 board inlay background -->
+  <g opacity="0.22">
+    <rect x="64" y="64" width="192" height="192" rx="16" fill="#edd8ba" />
+    <rect x="256" y="256" width="192" height="192" rx="16" fill="#edd8ba" />
+    <rect x="256" y="64" width="192" height="192" rx="16" fill="#7a4c2d" />
+    <rect x="64" y="256" width="192" height="192" rx="16" fill="#7a4c2d" />
+  </g>
+
+  <!-- Outer brass rim -->
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="none" stroke="url(#brassGrad)" stroke-width="8" opacity="0.7" />
+
+  <!-- Magnetic Chess King Emblem -->
+  <g transform="translate(86, 62) scale(7.1)">
+    <!-- Cross -->
+    <path d="M22 6h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="url(#kingGrad)" stroke="#5c3d22" stroke-width="1.2" stroke-linejoin="round" />
+    <!-- Crown dome -->
+    <path d="M13 18c0-2 4-4 11-4s11 2 11 4c0 3-3 8-11 8s-11-5-11-8z" fill="url(#kingGrad)" stroke="#5c3d22" stroke-width="1.2" />
+    <!-- Upper body -->
+    <path d="M14 24c3 3 5 8 5 11h10c0-3 2-8 5-11-2-1-6-2-10-2s-8 1-10 2z" fill="url(#kingGrad)" stroke="#5c3d22" stroke-width="1.2" />
+    <!-- Tiered pedestal -->
+    <path d="M11 37h26v4H11z" fill="url(#kingGrad)" stroke="#5c3d22" stroke-width="1.2" />
+    <path d="M9 41h30c0 0 1 3-3 4H12c-4-1-3-4-3-4z" fill="url(#kingGrad)" stroke="#5c3d22" stroke-width="1.2" />
+    <!-- Neodymium Magnetic Base Rim -->
+    <ellipse cx="24" cy="46.2" rx="13" ry="2.2" fill="url(#brassGrad)" />
+  </g>
+</svg>
