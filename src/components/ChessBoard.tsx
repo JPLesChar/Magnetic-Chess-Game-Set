@@ -19,6 +19,9 @@ interface ChessBoardProps {
   onPlacePiece: (square: string, type: PieceType, color: PieceColor) => void;
   onRemovePiece: (square: string) => void;
   selectedSpawnPiece: { type: PieceType; color: PieceColor } | null;
+  interactionLocked?: boolean;
+  movableColor?: PieceColor | null;
+  lastMove?: { from: string; to: string } | null;
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -39,6 +42,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   onPlacePiece,
   onRemovePiece,
   selectedSpawnPiece,
+  interactionLocked = false,
+  movableColor = null,
+  lastMove = null,
 }) => {
   const themeConfig = THEMES[theme] || THEMES.walnut;
   const [dragOverSquare, setDragOverSquare] = useState<string | null>(null);
@@ -54,8 +60,20 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
 
   // Drag handlers
   const handleDragStart = (e: React.DragEvent, square: string) => {
+    if (interactionLocked) {
+      e.preventDefault();
+      return;
+    }
     const piece = board[square];
     if (!piece) return;
+    if (gameMode === 'regular' && movableColor && piece.color !== movableColor) {
+      e.preventDefault();
+      return;
+    }
+
+    if (gameMode === 'regular' && selectedSquare !== square) {
+      onSquareClick(square);
+    }
 
     sound.playLift();
     setDraggedFromSquare(square);
@@ -113,6 +131,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const handleDrop = (e: React.DragEvent, toSquare: string) => {
     e.preventDefault();
     setDragOverSquare(null);
+    if (interactionLocked) return;
     const dataStr = e.dataTransfer.getData('application/json');
     if (!dataStr) return;
 
@@ -158,6 +177,13 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             const isCheck = checkSquare === square;
             const isDragOver = dragOverSquare === square;
             const isBeingDragged = draggedFromSquare === square;
+            const isLastMoveSquare = Boolean(
+              lastMove && (lastMove.from === square || lastMove.to === square)
+            );
+            const canDragPiece =
+              !interactionLocked &&
+              Boolean(piece) &&
+              !(gameMode === 'regular' && movableColor && piece!.color !== movableColor);
 
             // Internal perimeter coordinate indicators
             const isLeftColumn = fIdx === 0; // Rank labels (1-8) along left edge
@@ -188,6 +214,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 key={square}
                 data-square={square}
                 onClick={() => {
+                  if (interactionLocked) return;
                   if (selectedSpawnPiece && gameMode === 'sandbox') {
                     onPlacePiece(square, selectedSpawnPiece.type, selectedSpawnPiece.color);
                   } else {
@@ -203,6 +230,10 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                   isDragOver ? 'ring-4 ring-amber-400 ring-inset brightness-125' : ''
                 }`}
               >
+                {/* Last Move Indicator */}
+                {isLastMoveSquare && !isSelected && !isCheck && (
+                  <div className="absolute inset-0 bg-amber-400/20 ring-1 ring-inset ring-amber-400/40 pointer-events-none" />
+                )}
                 {/* Internal Perimeter Coordinate: Rank number in top-left corner */}
                 {isLeftColumn && (
                   <span
@@ -242,12 +273,12 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 {/* The Chess Piece */}
                 {piece && (
                   <div
-                    draggable
+                    draggable={canDragPiece}
                     onDragStart={(e) => handleDragStart(e, square)}
                     onDragEnd={handleDragEnd}
                     className={`w-full h-full flex items-center justify-center relative z-10 ${
                       isBeingDragged ? 'opacity-30 scale-90' : 'opacity-100'
-                    }`}
+                    } ${!canDragPiece ? 'cursor-default' : ''}`}
                   >
                     <ChessPiece
                       piece={piece}

@@ -12,12 +12,15 @@ import {
   SlidersHorizontal,
   ArrowUpDown,
   Undo2,
+  Bot,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface ControlsHeaderProps {
   gameMode: GameMode;
+  vsBot: boolean;
   onModeChange: (mode: GameMode) => void;
+  onStartBotGame: () => void;
   mirrorTopPieces: boolean;
   onToggleMirror: () => void;
   onClearBoard: () => void;
@@ -34,7 +37,9 @@ interface ControlsHeaderProps {
 
 export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
   gameMode,
+  vsBot,
   onModeChange,
+  onStartBotGame,
   mirrorTopPieces,
   onToggleMirror,
   onClearBoard,
@@ -53,9 +58,9 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
       {/* Unified Compact Navigation Bar */}
       <div className="bg-[#181c24]/95 backdrop-blur-md px-2.5 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl border border-white/10 shadow-lg flex flex-col gap-1.5 sm:gap-2.5">
         {/* Top Tier: Brand, Mode Switcher, Quick Settings */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
           {/* Brand Logo & Name */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-700 p-0.5 shadow-md flex items-center justify-center">
               <div className="w-full h-full bg-[#1b1714] rounded-[6px] flex items-center justify-center">
                 <span className="text-amber-400 font-bold text-sm sm:text-base font-serif leading-none">♔</span>
@@ -63,8 +68,9 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
             </div>
             <div>
               <h1 className="text-xs sm:text-base font-bold tracking-tight text-white font-serif flex items-center gap-1 sm:gap-2">
-                <span>Magnetic Chess</span>
-                <span className="text-[9px] uppercase font-sans tracking-wider px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 hidden xs:inline-block">
+                <span className="hidden sm:inline">Magnetic Chess</span>
+                <span className="sm:hidden">Chess</span>
+                <span className="text-[9px] uppercase font-sans tracking-wider px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 hidden md:inline-block">
                   Tactile
                 </span>
               </h1>
@@ -76,7 +82,7 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
             <button
               type="button"
               onClick={() => onModeChange('sandbox')}
-              className={`px-2 sm:px-3 py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold transition-all flex items-center gap-1 ${
+              className={`px-1.5 sm:px-3 py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold transition-all flex items-center gap-1 ${
                 gameMode === 'sandbox'
                   ? 'bg-amber-500 text-zinc-950 shadow-sm font-bold'
                   : 'text-zinc-400 hover:text-white'
@@ -88,14 +94,29 @@ export const ControlsHeader: React.FC<ControlsHeaderProps> = ({
             <button
               type="button"
               onClick={() => onModeChange('regular')}
-              className={`px-2 sm:px-3 py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold transition-all flex items-center gap-1 ${
-                gameMode === 'regular'
+              className={`px-1.5 sm:px-3 py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold transition-all flex items-center gap-1 ${
+                gameMode === 'regular' && !vsBot
                   ? 'bg-amber-500 text-zinc-950 shadow-sm font-bold'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
               <RotateCcw className="w-3 h-3" />
               <span>Play</span>
+            </button>
+            <button
+              type="button"
+              onClick={onStartBotGame}
+              className={`px-1.5 sm:px-3 py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold transition-all flex items-center gap-1 ${
+                gameMode === 'regular' && vsBot
+                  ? 'bg-emerald-400 text-zinc-950 shadow-sm font-bold'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+              title="Play vs. Easy Bot (random Black or White)"
+            >
+              <Bot className="w-3 h-3" />
+              <span>
+                <span className="hidden sm:inline">vs </span>Bot
+              </span>
             </button>
           </div>
 

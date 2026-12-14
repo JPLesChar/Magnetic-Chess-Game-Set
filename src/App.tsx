@@ -12,6 +12,7 @@ import {
   MoveRecord,
 } from './types';
 import { getInitialBoardState, getEmptyBoardState, createPiece, boardStateToFen } from './utils/boardUtils';
+import { chooseEasyBotMove } from './utils/chessBot';
 import { sound } from './utils/sound';
 import { ChessBoard } from './components/ChessBoard';
 import { ControlsHeader } from './components/ControlsHeader';
@@ -58,6 +59,12 @@ export default function App() {
     color: PieceColor;
   } | null>(null);
 
+  // Play vs. Bot (Easy) State
+  const [vsBot, setVsBot] = useState<boolean>(false);
+  const [humanColor, setHumanColor] = useState<PieceColor>('w');
+  const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
+  const [botGameId, setBotGameId] = useState<number>(0);
+
   // Sound toggle sync
   useEffect(() => {
     sound.enabled = soundEnabled;
@@ -66,30 +73,31 @@ export default function App() {
   // Sync board from chess instance
   const syncFromChessInstance = useCallback(() => {
     const rawBoard = chessInstance.board();
-    const newBoard: BoardState = {};
 
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const file = String.fromCharCode('a'.charCodeAt(0) + c);
-        const rank = (8 - r).toString();
-        const sq = `${file}${rank}`;
-        const item = rawBoard[r][c];
+    setBoard((prevBoard) => {
+      const newBoard: BoardState = {};
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const file = String.fromCharCode('a'.charCodeAt(0) + c);
+          const rank = (8 - r).toString();
+          const sq = `${file}${rank}`;
+          const item = rawBoard[r][c];
 
-        if (item) {
-          // Re-use old piece if same type/color to keep stable id
-          const existing = board[sq];
-          if (existing && existing.type === item.type && existing.color === item.color) {
-            newBoard[sq] = existing;
+          if (item) {
+            const existing = prevBoard[sq];
+            if (existing && existing.type === item.type && existing.color === item.color) {
+              newBoard[sq] = existing;
+            } else {
+              newBoard[sq] = createPiece(item.type as PieceType, item.color as PieceColor);
+            }
           } else {
-            newBoard[sq] = createPiece(item.type as PieceType, item.color as PieceColor);
+            newBoard[sq] = null;
           }
-        } else {
-          newBoard[sq] = null;
         }
       }
-    }
+      return newBoard;
+    });
 
-    setBoard(newBoard);
     setTurn(chessInstance.turn() as PieceColor);
     setIsCheck(chessInstance.isCheck());
     const mate = chessInstance.isCheckmate();
@@ -103,7 +111,7 @@ export default function App() {
     }
     setIsDraw(chessInstance.isDraw());
     setIsStalemate(chessInstance.isStalemate());
-  }, [chessInstance, board]);
+  }, [chessInstance]);
 
   // Calculate King in check square
   const checkSquare = useMemo(() => {
@@ -200,8 +208,41 @@ export default function App() {
     }
   };
 
+  // Launch Play vs. Bot (Easy) with random White or Black assignment
+  const startBotGame = useCallback(() => {
+    const assignedColor: PieceColor = Math.random() < 0.5 ? 'w' : 'b';
+    sound.playReset();
+    chessInstance.reset();
+    setGameMode('regular');
+    setVsBot(true);
+    setHumanColor(assignedColor);
+    setIsFlipped(assignedColor === 'b');
+    setMirrorTopPieces(false);
+    setIsBotThinking(false);
+    setBotGameId((prev) => prev + 1);
+    setBoard(getInitialBoardState());
+    setHistoryStack([]);
+    setSelectedSquare(null);
+    setSelectedSpawnPiece(null);
+    setPendingPromotion(null);
+    setWipeoutState(null);
+    setMoveHistory([]);
+    setCapturedWhite([]);
+    setCapturedBlack([]);
+    setTurn('w');
+    setIsCheck(false);
+    setIsCheckmate(false);
+    setIsDraw(false);
+    setIsStalemate(false);
+  }, [chessInstance]);
+
   // 3. Reset Board Action
   const handleResetBoard = () => {
+    if (gameMode === 'regular' && vsBot) {
+      startBotGame();
+      return;
+    }
+
     pushHistory(board);
     sound.playReset();
     const initial = getInitialBoardState();
@@ -225,9 +266,57 @@ export default function App() {
     setIsFlipped((prev) => !prev);
   }, []);
 
+  // Derived game status helpers
+  const isGameOver = isCheckmate || isDraw || isStalemate;
+  const canTakeMoveBack = useMemo(() => {
+    if (gameMode !== 'regular') return false;
+    if (!vsBot) return moveHistory.length > 0;
+    return humanColor === 'w' ? moveHistory.length > 0 : moveHistory.length > 1;
+  }, [gameMode, vsBot, humanColor, moveHistory.length]);
+
+  const lastMove = useMemo(() => {
+    if (moveHistory.length === 0) return null;
+    const last = moveHistory[moveHistory.length - 1];
+    return { from: last.from, to: last.to };
+  }, [moveHistory]);
+
   // 5. Take Move Back in Regular Play mode
   const handleTakeMoveBack = useCallback(() => {
     if (gameMode !== 'regular') return;
+
+    if (vsBot) {
+      if (!canTakeMoveBack) return;
+      const pliesToUndo = chessInstance.turn() === humanColor ? 2 : 1;
+      let undoneCount = 0;
+      const undoneMoves: Array<ReturnType<Chess['undo']>> = [];
+
+      for (let i = 0; i < pliesToUndo; i++) {
+        const undone = chessInstance.undo();
+        if (undone) {
+          undoneCount++;
+          undoneMoves.push(undone);
+        }
+      }
+
+      if (undoneCount > 0) {
+        sound.playSnap();
+        setIsBotThinking(false);
+        for (const u of undoneMoves) {
+          if (u && u.captured) {
+            if (u.color === 'w') {
+              setCapturedBlack((prev) => prev.slice(0, -1));
+            } else {
+              setCapturedWhite((prev) => prev.slice(0, -1));
+            }
+          }
+        }
+        setMoveHistory((prev) => prev.slice(0, -undoneCount));
+        syncFromChessInstance();
+        setSelectedSquare(null);
+      }
+      return;
+    }
+
     const undone = chessInstance.undo();
     if (undone) {
       sound.playSnap();
@@ -242,7 +331,73 @@ export default function App() {
       syncFromChessInstance();
       setSelectedSquare(null);
     }
-  }, [gameMode, chessInstance, syncFromChessInstance]);
+  }, [gameMode, vsBot, canTakeMoveBack, humanColor, chessInstance, syncFromChessInstance]);
+
+  // Automated Easy Bot turn loop
+  useEffect(() => {
+    if (gameMode !== 'regular' || !vsBot || isGameOver || pendingPromotion) {
+      setIsBotThinking(false);
+      return;
+    }
+
+    if (turn === humanColor) {
+      setIsBotThinking(false);
+      return;
+    }
+
+    setIsBotThinking(true);
+    const timer = window.setTimeout(() => {
+      const botMove = chooseEasyBotMove(chessInstance);
+      if (!botMove) {
+        setIsBotThinking(false);
+        return;
+      }
+
+      try {
+        const result = chessInstance.move({
+          from: botMove.from,
+          to: botMove.to,
+          promotion: botMove.promotion || 'q',
+        });
+
+        if (result) {
+          sound.playSnap(!!result.captured);
+
+          if (result.captured) {
+            const capType = result.captured as PieceType;
+            if (result.color === 'w') {
+              setCapturedBlack((prev) => [...prev, capType]);
+            } else {
+              setCapturedWhite((prev) => [...prev, capType]);
+            }
+          }
+
+          setMoveHistory((prev) => [
+            ...prev,
+            {
+              san: result.san,
+              from: result.from,
+              to: result.to,
+              piece: result.piece as PieceType,
+              color: result.color as PieceColor,
+              captured: result.captured as PieceType | undefined,
+            },
+          ]);
+
+          syncFromChessInstance();
+          setSelectedSquare(null);
+        }
+      } catch (e) {
+        console.error('Bot move failed', e);
+      } finally {
+        setIsBotThinking(false);
+      }
+    }, 480);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [gameMode, vsBot, isGameOver, pendingPromotion, turn, humanColor, botGameId, chessInstance, syncFromChessInstance]);
 
   // Keyboard shortcut: In Manual Sandbox mode, pressing 'W' triggers the Wipe Out physics fling
   useEffect(() => {
@@ -258,23 +413,37 @@ export default function App() {
 
   // Mode change handler
   const handleModeChange = (newMode: GameMode) => {
-    if (newMode === gameMode) return;
+    if (newMode === gameMode && !(newMode === 'regular' && vsBot)) return;
     sound.playSnap();
-    setGameMode(newMode);
     setSelectedSquare(null);
     setSelectedSpawnPiece(null);
+    setPendingPromotion(null);
+    setIsBotThinking(false);
 
-    if (newMode === 'regular') {
-      // Attempt to load current board into chess.js if valid, or reset to standard game
-      try {
-        const fen = boardStateToFen(board, turn);
-        chessInstance.load(fen);
-        syncFromChessInstance();
-      } catch {
-        // Fallback to standard starting board if current sandbox position is illegal
-        chessInstance.reset();
-        syncFromChessInstance();
-      }
+    if (newMode === 'sandbox') {
+      setVsBot(false);
+      setGameMode('sandbox');
+      return;
+    }
+
+    // Switching to 2-Player Regular Play
+    if (gameMode === 'regular' && vsBot) {
+      setVsBot(false);
+      return;
+    }
+
+    setVsBot(false);
+    setGameMode('regular');
+
+    // Attempt to load current board into chess.js if valid, or reset to standard game
+    try {
+      const fen = boardStateToFen(board, turn);
+      chessInstance.load(fen);
+      syncFromChessInstance();
+    } catch {
+      // Fallback to standard starting board if current sandbox position is illegal
+      chessInstance.reset();
+      syncFromChessInstance();
     }
   };
 
@@ -301,6 +470,7 @@ export default function App() {
       }
     } else {
       // Regular Play Mode
+      if (vsBot && (turn !== humanColor || isGameOver)) return;
       const piece = board[square];
       if (selectedSquare) {
         if (selectedSquare === square) {
@@ -380,6 +550,7 @@ export default function App() {
 
   // Execute move in Regular Play mode
   const handleRegularMove = (from: string, to: string, promoChoice?: PieceType) => {
+    if (vsBot && (chessInstance.turn() !== humanColor || isGameOver)) return;
     // Check if move is pawn promotion
     const movingPiece = board[from];
     const isPawnPromotion =
@@ -449,14 +620,16 @@ export default function App() {
         {/* Controls Header & Top Bar */}
         <ControlsHeader
           gameMode={gameMode}
+          vsBot={vsBot}
           onModeChange={handleModeChange}
+          onStartBotGame={startBotGame}
           mirrorTopPieces={mirrorTopPieces}
           onToggleMirror={() => setMirrorTopPieces((prev) => !prev)}
           onClearBoard={handleClearBoard}
           onResetBoard={handleResetBoard}
           onRevertBoard={handleRevertBoard}
           onTakeMoveBack={handleTakeMoveBack}
-          canTakeMoveBack={moveHistory.length > 0}
+          canTakeMoveBack={canTakeMoveBack}
           isFlipped={isFlipped}
           theme={theme}
           onThemeChange={setTheme}
@@ -489,16 +662,27 @@ export default function App() {
               onPlacePiece={handlePlacePiece}
               onRemovePiece={handleRemovePiece}
               selectedSpawnPiece={selectedSpawnPiece}
+              interactionLocked={gameMode === 'regular' && vsBot && (turn !== humanColor || isGameOver)}
+              movableColor={gameMode === 'regular' && vsBot ? humanColor : null}
+              lastMove={gameMode === 'regular' ? lastMove : null}
             />
 
             {/* Quick status bar below board */}
             <div className="mt-1 sm:mt-2 flex items-center justify-between w-full max-w-[min(calc(100vw-1rem),calc(64vh-30px),480px)] px-2 py-0.5 sm:px-3 sm:py-1 rounded-lg bg-black/30 border border-white/5 text-[10px] sm:text-xs text-zinc-400">
-              <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className="flex items-center gap-1 min-w-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 <span className="truncate">
                   {gameMode === 'sandbox'
                     ? 'Sandbox Mode'
-                    : `Turn: ${turn === 'w' ? 'White' : 'Black'}`}
+                    : vsBot
+                      ? `vs Bot (Easy) · You: ${humanColor === 'w' ? 'White' : 'Black'} · ${
+                          isGameOver
+                            ? 'Game Over'
+                            : isBotThinking || turn !== humanColor
+                              ? 'Bot thinking...'
+                              : 'Your turn'
+                        }`
+                      : `Turn: ${turn === 'w' ? 'White' : 'Black'}`}
                 </span>
               </span>
               <span className="font-mono text-[9px] sm:text-[11px] text-zinc-500 shrink-0">
@@ -530,7 +714,10 @@ export default function App() {
                 fen={chessInstance.fen()}
                 onReset={handleResetBoard}
                 onTakeMoveBack={handleTakeMoveBack}
-                canTakeMoveBack={moveHistory.length > 0}
+                canTakeMoveBack={canTakeMoveBack}
+                vsBot={vsBot}
+                humanColor={humanColor}
+                isBotThinking={isBotThinking}
               />
             )}
           </div>

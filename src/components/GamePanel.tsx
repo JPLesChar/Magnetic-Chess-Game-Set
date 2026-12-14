@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { PieceType, PieceColor, MoveRecord } from '../types';
 import { PieceSvg } from './PieceSvg';
-import { Trophy, AlertCircle, Copy, Check, RotateCcw, ChevronDown, ChevronUp, History, Undo2 } from 'lucide-react';
+import { Trophy, AlertCircle, Copy, Check, RotateCcw, ChevronDown, ChevronUp, History, Undo2, Bot } from 'lucide-react';
 
 interface GamePanelProps {
   turn: PieceColor;
@@ -16,6 +16,9 @@ interface GamePanelProps {
   onReset: () => void;
   onTakeMoveBack?: () => void;
   canTakeMoveBack?: boolean;
+  vsBot?: boolean;
+  humanColor?: PieceColor;
+  isBotThinking?: boolean;
 }
 
 const PIECE_VALUES: Record<PieceType, number> = {
@@ -40,6 +43,9 @@ export const GamePanel: React.FC<GamePanelProps> = ({
   onReset,
   onTakeMoveBack,
   canTakeMoveBack = false,
+  vsBot = false,
+  humanColor = 'w',
+  isBotThinking = false,
 }) => {
   const historyEndRef = useRef<HTMLDivElement>(null);
   const [copiedFen, setCopiedFen] = useState(false);
@@ -71,22 +77,38 @@ export const GamePanel: React.FC<GamePanelProps> = ({
   }
 
   const latestMove = moveHistory.length > 0 ? moveHistory[moveHistory.length - 1] : null;
+  const isGameOver = isCheckmate || isDraw || isStalemate;
+  const turnLabel = vsBot
+    ? isGameOver
+      ? isCheckmate
+        ? turn === humanColor
+          ? 'Bot Wins'
+          : 'You Win!'
+        : 'Game Drawn'
+      : turn === humanColor
+        ? `Your Turn (${humanColor === 'w' ? 'White' : 'Black'})`
+        : isBotThinking
+          ? 'Bot Thinking...'
+          : `Bot's Turn (${turn === 'w' ? 'White' : 'Black'})`
+    : turn === 'w'
+      ? "White's Turn"
+      : "Black's Turn";
 
   return (
     <div className="bg-[#1c2029]/95 backdrop-blur-md rounded-xl sm:rounded-2xl border border-white/10 p-2.5 sm:p-4 shadow-xl flex flex-col gap-2 sm:gap-3 text-white w-full">
       {/* Turn & Status Header */}
       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <div
-            className={`w-3 h-3 rounded-full ring-2 ring-white/20 transition-all ${
+            className={`w-3 h-3 rounded-full shrink-0 ring-2 ring-white/20 transition-all ${
               turn === 'w'
                 ? 'bg-amber-100 shadow-[0_0_8px_rgba(255,255,255,0.8)]'
                 : 'bg-zinc-800 shadow-[0_0_8px_rgba(0,0,0,0.9)] ring-zinc-500'
             }`}
           />
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] sm:text-xs font-bold text-zinc-100">
-              {turn === 'w' ? "White's Turn" : "Black's Turn"}
+          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <span className="text-[11px] sm:text-xs font-bold text-zinc-100 truncate">
+              {turnLabel}
             </span>
             {latestMove && (
               <span className="text-[10px] text-zinc-400 font-mono bg-white/5 px-1.5 py-0.2 rounded border border-white/5">
@@ -98,25 +120,53 @@ export const GamePanel: React.FC<GamePanelProps> = ({
 
         {/* State Tag */}
         {isCheckmate ? (
-          <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] sm:text-xs font-bold animate-bounce">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] sm:text-xs font-bold shrink-0">
             <Trophy className="w-3 h-3" />
             Checkmate!
           </div>
         ) : isCheck ? (
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs font-bold animate-pulse">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs font-bold shrink-0">
             <AlertCircle className="w-3 h-3" />
             Check!
           </div>
         ) : isDraw || isStalemate ? (
-          <div className="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-500/20 text-zinc-300 border border-zinc-500/30">
+          <div className="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded bg-zinc-500/20 text-zinc-300 border border-zinc-500/30 shrink-0">
             Draw
           </div>
+        ) : vsBot ? (
+          <div className="flex items-center gap-1 text-[10px] text-emerald-300 font-semibold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 shrink-0">
+            <Bot className="w-3 h-3" />
+            <span>Easy Bot</span>
+          </div>
         ) : (
-          <div className="text-[10px] text-emerald-400 font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+          <div className="text-[10px] text-emerald-400 font-medium px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 shrink-0">
             Active
           </div>
         )}
       </div>
+
+      {/* Bot Matchup Summary */}
+      {vsBot && (
+        <div className="flex items-center justify-between text-[10px] sm:text-xs bg-emerald-500/5 border border-emerald-500/15 rounded-lg px-2.5 py-1 text-zinc-300">
+          <span className="flex items-center gap-1.5 font-medium">
+            <span
+              className={`w-2.5 h-2.5 rounded-sm border border-white/30 ${
+                humanColor === 'w' ? 'bg-amber-100' : 'bg-zinc-900'
+              }`}
+            />
+            You: <strong className="text-white">{humanColor === 'w' ? 'White' : 'Black'}</strong>
+          </span>
+          <span className="text-zinc-500">vs</span>
+          <span className="flex items-center gap-1.5 font-medium">
+            <span
+              className={`w-2.5 h-2.5 rounded-sm border border-white/30 ${
+                humanColor === 'w' ? 'bg-zinc-900' : 'bg-amber-100'
+              }`}
+            />
+            Bot (Easy): <strong className="text-emerald-300">{humanColor === 'w' ? 'Black' : 'White'}</strong>
+          </span>
+        </div>
+      )}
 
       {/* Captured Pieces Line (Compact on Mobile) */}
       <div className="flex items-center justify-between gap-2 text-xs bg-black/25 px-2 py-1.5 rounded-lg border border-white/5">
